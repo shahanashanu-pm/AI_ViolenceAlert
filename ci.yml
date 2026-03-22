@@ -1,0 +1,44 @@
+"""
+tests/test_smoother.py — Unit tests for TemporalSmoother
+"""
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from smoother import TemporalSmoother
+
+
+def test_no_alert_below_threshold():
+    s = TemporalSmoother(window_size=3, threshold=0.75, min_consecutive=2)
+    for _ in range(10):
+        result = s.update(0.5)
+    assert result is False
+
+
+def test_alert_fires_above_threshold():
+    s = TemporalSmoother(window_size=3, threshold=0.75, min_consecutive=2)
+    for _ in range(10):
+        s.update(0.9)
+    assert s.update(0.9) is True
+
+
+def test_smoothed_confidence_calculation():
+    s = TemporalSmoother(window_size=3, threshold=0.75)
+    s.update(0.6)
+    s.update(0.8)
+    s.update(1.0)
+    assert abs(s.smoothed_confidence - 0.8) < 1e-9
+
+
+def test_reset_clears_state():
+    s = TemporalSmoother(window_size=3, threshold=0.75, min_consecutive=1)
+    for _ in range(5):
+        s.update(0.9)
+    s.reset()
+    assert s.smoothed_confidence == 0.0
+
+
+def test_window_not_full_returns_false():
+    s = TemporalSmoother(window_size=5, threshold=0.1)
+    # Only 2 updates — window not full yet
+    assert s.update(1.0) is False
+    assert s.update(1.0) is False
